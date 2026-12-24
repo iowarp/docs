@@ -401,9 +401,9 @@ All fields are optional and override compile-time defaults.
 | `max_concurrent_operations` | `64` | Max concurrent I/O operations. |
 | `score_threshold` | `0.7` | Score above which blobs are reorganized. |
 | `score_difference_threshold` | `0.05` | Min score delta to trigger reorganization. |
-| `flush_metadata_period_ms` | `5000` | Metadata flush interval (ms). |
-| `flush_data_period_ms` | `10000` | Data flush interval (ms). |
-| `flush_data_min_persistence` | `1` | Min persistence level (1 = temp-nonvolatile). |
+| `flush_metadata_period_ms` | `5000` | Metadata flush interval (ms). Each period frees held space and checks the size of the write-ahead log. It does not sync the log, so it does not protect against a power loss. |
+| `fsync_mode` | `"durable"` | What an fsync does. `"durable"`: it returns once the file's data and metadata are on the devices. `"deferred"`: it returns at once and makes nothing durable. |
+| `flush_data_period_ms`, `flush_data_min_persistence` | | Ignored, with a warning. Use `flush_period_ms` of the write-back cache. |
 | `metadata_log_path` | *(none)* | Write-ahead log + snapshot path for tag/blob metadata. Supports `${HOME}` expansion. |
 | `transaction_log_capacity` | `"32MB"` | Write-ahead log capacity. |
 
@@ -412,6 +412,16 @@ All fields are optional and override compile-time defaults.
 Without it, a persistent tier's bytes survive but nothing remembers which
 blob they belong to. The shipped default config sets it to
 `${HOME}/.clio/cte_metadata_log`.
+:::
+
+:::warning What a power loss can take
+Only an fsync, a metadata snapshot, or the release of held space commits changes
+to the devices. None of these runs at a fixed interval that you can rely on.
+
+With `fsync_mode: "durable"`, a file is safe once its fsync has returned. With
+`"deferred"`, a power loss can take **everything written since the last commit**,
+however long ago that was. If only the process dies, the loss is limited to what
+the cache had not flushed yet, up to its `flush_period_ms`.
 :::
 
 ```yaml
