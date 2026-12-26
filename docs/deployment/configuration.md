@@ -911,6 +911,17 @@ concerns). The old `CHI_` prefix is **no longer recognized** — see
 | `CLIO_REPO_PATH` | *(none)* | Where the runtime looks for ChiMod shared libraries. |
 | `CLIO_MEMFD_DIR` | `/tmp/clio_$USER` | Per-user directory holding the shared-memory segment files and the local IPC socket. Keep it short: a Unix-domain socket path is limited to about 107 bytes, and a longer one now fails to bind instead of being truncated. On Windows a verbatim path (`\\?\C:\...`) is accepted and normalized. |
 
+### When a node is down
+
+Set the same values on every node.
+
+| Variable | Default | Description |
+|---|---|---|
+| `CLIO_PROBE_SILENCE_S` | `30` | Seconds without an answer after which a node is declared dead and the requests waiting for it fail. Another node stands in for it only once more than half of all nodes miss it (exactly half is enough if no node in reach still hears it). |
+| `CLIO_NET_RETRY_TIMEOUT_S` | `30` | Seconds a request to a node that cannot be reached is retried before it fails. |
+| `CLIO_NET_DEAD_FAIL_FAST` | `0` | `1` makes requests to a node already declared dead fail at once instead of after the retry time. Recommended for file systems: with `0`, each operation that needs the dead node can wait that long. |
+| `CLIO_RETURN_WAIT_S` | `5` | Only with `CLIO_NET_DEAD_FAIL_FAST=1`. When a dead node comes back, the other nodes notice it one after the other. File operations on a node that has not noticed it yet wait up to this many seconds, then fail with an I/O error. `0` fails them at once. With either value of `CLIO_NET_DEAD_FAIL_FAST`, `fsync` waits up to this long while some node still holds a node dead that answers again, before it reports an I/O error. |
+
 ### Client and transport
 
 | Variable | Default | Description |
